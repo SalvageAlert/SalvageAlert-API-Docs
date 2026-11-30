@@ -62,7 +62,7 @@ IAA US, Canada and UK, Copart US, Canada, UK and Germany, and GovDeals, all retu
 <td width="33%" valign="top">
 
 ### Live and archived
-`/lots/search` queries the auction houses live. `/inventory` pages through our de-duplicated archive of **1.5M+ lots**, with a keyset cursor and `updated_since` deltas for mirroring.
+`/lots/search` queries the auction houses live. `/inventory` pages through our de-duplicated archive of **5M+ lots**, with a keyset cursor and `updated_since` deltas for mirroring.
 
 </td>
 <td width="33%" valign="top">
@@ -457,7 +457,7 @@ Discord and Slack URLs are auto-detected and get native message formatting, **bu
 <td width="50%"><a href="https://salvagealert.com/developers/docs"><img src="assets/screenshots/docs.png" alt="SalvageAlert interactive API reference"></a><p align="center"><sub><b>API reference</b> with cURL, Node and Python tabs</sub></p></td>
 </tr>
 <tr>
-<td width="50%"><a href="https://salvagealert.com/lots"><img src="assets/screenshots/catalog.png" alt="SalvageAlert salvage lot archive with filters"></a><p align="center"><sub><b>The catalogue</b> behind <code>/inventory</code>: <a href="https://salvagealert.com/lots">1.5M+ lots</a></sub></p></td>
+<td width="50%"><a href="https://salvagealert.com/lots"><img src="assets/screenshots/catalog.png" alt="SalvageAlert salvage lot archive with filters"></a><p align="center"><sub><b>The catalogue</b> behind <code>/inventory</code>: <a href="https://salvagealert.com/lots">5M+ lots</a></sub></p></td>
 <td width="50%"><a href="https://salvagealert.com/calculator"><img src="assets/screenshots/calculator.png" alt="IAA and Copart fee calculator"></a><p align="center"><sub><b>Fee engine</b> behind <code>/fees/estimate</code>: <a href="https://salvagealert.com/calculator">try it</a></sub></p></td>
 </tr>
 <tr>

@@ -1,6 +1,6 @@
 # Inventory and mirroring
 
-`GET /inventory` pages through the archived catalogue behind [salvagealert.com/lots](https://salvagealert.com/lots): **1.5M+ de-duplicated lots** from every source, continuously crawled. It reads our index, never the live source, and costs **1 credit per call**.
+`GET /inventory` pages through the archived catalogue behind [salvagealert.com/lots](https://salvagealert.com/lots): **5M+ de-duplicated lots** from every source, continuously crawled. It reads our index, never the live source, and costs **1 credit per call**.
 
 ## Two pagination modes
 
