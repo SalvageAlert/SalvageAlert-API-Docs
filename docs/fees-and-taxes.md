@@ -8,7 +8,7 @@ It uses the same fee engine as the [SalvageAlert fee calculator](https://salvage
 
 | Param | Values | Default |
 |---|---|---|
-| `source` **required** | `iaai_ca`, `iaai_us`, `iaai_uk`, `copart_ca`, `copart_us`, `copart_uk`, `copart_de`, `govdeals_us` | |
+| `source` **required** | `iaai_ca`, `iaai_us`, `iaai_uk`, `copart_ca`, `copart_us`, `copart_uk`, `copart_de` | |
 | `bid` **required** | 0 to 10,000,000, in the source currency | |
 | `tax_region` | A CA province (`QC`, `ON`, `AB`, `BC`, `MB`, `SK`, `NB`, `NS`, `NL`, `PE`) or a US state (`FL`, `TX`, … `DC`) | `QC` for Canada, none for the US |
 | `include_taxes` | `0` / `1` | `1` |

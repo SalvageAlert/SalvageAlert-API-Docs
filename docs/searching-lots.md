@@ -9,7 +9,7 @@
 
 | Field | Type | Notes |
 |---|---|---|
-| `source` | string, **required** | One of `copart_us`, `copart_ca`, `copart_uk`, `copart_de`, `iaai_us`, `iaai_ca`, `iaai_uk`, `govdeals_us` |
+| `source` | string, **required** | One of `copart_us`, `copart_ca`, `copart_uk`, `copart_de`, `iaai_us`, `iaai_ca`, `iaai_uk`, `japan`, `korea` |
 | `keyword` | string | Every word must appear in make, model or brand (AND) |
 | `makes` / `models` | string[] | e.g. `["HONDA"]`, `["CIVIC"]`. Use [`/makes`](#reference-catalogues) and `/models` |
 | `year_min` / `year_max` | integer | |
@@ -64,7 +64,7 @@ As a result, **a page can be short, or even empty, while `total_estimate` is lar
 
 ## One lot
 
-`GET /lots/{source}/{lot_key}` fetches one live lot by stock number for 1 credit. A lot that was withdrawn, or sold and removed, no longer exists at the source and answers `404 lot_not_found`. Use `/inventory/{source}/{lot_key}` to read our archived copy. `iaai_uk` and `govdeals_us` are only served through `/inventory/{source}/{lot_key}`.
+`GET /lots/{source}/{lot_key}` fetches one live lot by stock number for 1 credit. A lot that was withdrawn, or sold and removed, no longer exists at the source and answers `404 lot_not_found`. Use `/inventory/{source}/{lot_key}` to read our archived copy. `iaai_uk` is only served through `/inventory/{source}/{lot_key}`; `japan` and `korea` are answered from our catalogue, with no live call.
 
 ## Photos
 

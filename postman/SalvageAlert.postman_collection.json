@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "SalvageAlert API v1.7.0",
+    "name": "SalvageAlert API v1.9.0",
     "description": "Generated from https://salvagealert.com/api/v1/openapi.json. Set the `apiKey` collection variable to your sa_live_ key (https://salvagealert.com/app/api).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -26,6 +26,330 @@
   ],
   "item": [
     {
+      "name": "Boats",
+      "item": [
+        {
+          "name": "GET /boats \u00b7 Search boats and jet skis",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/boats",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "boats"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "`live` = upcoming and running auctions, `ended` = the sold archive."
+                },
+                {
+                  "key": "kind",
+                  "value": "",
+                  "disabled": true,
+                  "description": "`pwc` = jet skis / personal watercraft."
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Free text: make, model, place or a HIN. Makes, years, regions and \"jet ski\" are read out of it (see `query_reading`)."
+                },
+                {
+                  "key": "make",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Any spelling the auctions use (\"SEA RAY\", \"Searay\", \"SEAR\")."
+                },
+                {
+                  "key": "hull",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "source",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "country",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "region",
+                  "value": "",
+                  "disabled": true,
+                  "description": "US state or Canadian province code (FL, TX, ON\u2026)."
+                },
+                {
+                  "key": "year_min",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "year_max",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "len_min",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Length in feet. Only lots whose listing states a length (about one in five)."
+                },
+                {
+                  "key": "len_max",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "damage",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Damage bucket slug, e.g. `flood`, `fire`, `mechanical` (see /boats/makes)."
+                },
+                {
+                  "key": "title",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "lat",
+                  "value": "",
+                  "disabled": true,
+                  "description": "With `lng`: sort by distance from this point."
+                },
+                {
+                  "key": "lng",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "radius",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Miles from lat/lng."
+                },
+                {
+                  "key": "sort",
+                  "value": "",
+                  "disabled": true,
+                  "description": "`ending` = soonest sale first, then past sales newest first."
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "per_page",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                }
+              ],
+              "variable": []
+            },
+            "description": "The boat.vin catalogue: every boat and personal watercraft listed at Copart and IAA in the US and Canada, upcoming and kept after the sale with the last bid seen. 1 credit per page; a 4xx is never billed."
+          }
+        },
+        {
+          "name": "GET /boats/{source}/{lot_key} \u00b7 Fetch one boat lot",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/boats/{source}/{lot_key}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "boats",
+                ":source",
+                ":lot_key"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "source",
+                  "value": ""
+                },
+                {
+                  "key": "lot_key",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Photos, HIN, damage, title, engine, every sale the lot went through, its bid trail, what similar boats sold for (`comps`) and similar lots. 1 credit; 404 is free."
+          }
+        },
+        {
+          "name": "GET /boats/hin/{hin} \u00b7 Decode a HIN and list its auctions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/boats/hin/{hin}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "boats",
+                "hin",
+                ":hin"
+              ],
+              "query": [],
+              "variable": [
+                {
+                  "key": "hin",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Decodes a hull identification number (builder code, serial, month and year built, model year, in the current, model-year and straight-year formats) and returns every Copart and IAA listing in the archive that carried it, plus how the builder code is filed. A 3-character builder code alone decodes too. 1 credit."
+          }
+        },
+        {
+          "name": "GET /boats/makes \u00b7 Boat filter values",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/boats/makes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "boats",
+                "makes"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "",
+                  "disabled": true,
+                  "description": "`live` = upcoming and running auctions, `ended` = the sold archive."
+                },
+                {
+                  "key": "kind",
+                  "value": "",
+                  "disabled": true,
+                  "description": "`pwc` = jet skis / personal watercraft."
+                },
+                {
+                  "key": "q",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Free text: make, model, place or a HIN. Makes, years, regions and \"jet ski\" are read out of it (see `query_reading`)."
+                },
+                {
+                  "key": "make",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Any spelling the auctions use (\"SEA RAY\", \"Searay\", \"SEAR\")."
+                },
+                {
+                  "key": "hull",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "source",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "country",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "region",
+                  "value": "",
+                  "disabled": true,
+                  "description": "US state or Canadian province code (FL, TX, ON\u2026)."
+                },
+                {
+                  "key": "year_min",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "year_max",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "len_min",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Length in feet. Only lots whose listing states a length (about one in five)."
+                },
+                {
+                  "key": "len_max",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "damage",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Damage bucket slug, e.g. `flood`, `fire`, `mechanical` (see /boats/makes)."
+                },
+                {
+                  "key": "title",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "lat",
+                  "value": "",
+                  "disabled": true,
+                  "description": "With `lng`: sort by distance from this point."
+                },
+                {
+                  "key": "lng",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "radius",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Miles from lat/lng."
+                }
+              ],
+              "variable": []
+            },
+            "description": "Makes (with how many are upcoming), hull types, damage and title buckets, regions, sources and the year range, narrowed by the same filters as /boats. Free."
+          }
+        }
+      ]
+    },
+    {
       "name": "Lots",
       "item": [
         {
@@ -50,7 +374,7 @@
               "query": [],
               "variable": []
             },
-            "description": "Search lots from one source. Cache hits cost 0 credits. Each source pushes down the filters its site can apply (keyword everywhere; year, damage, title and price on IAA Canada; make and year on the Copart feed; a single make on IAA US and GovDeals), and every page is then run through the same local gate the app uses, so a filter the source cannot apply still holds \u2014 the lots it removes are counted in `filtered_out`. A cache hit is never refused for balance: the pre-authorisation checks the cache first, so an account at 0 credits can still replay a cached page. A page can therefore be short or empty while `total_estimate` is large: `total_estimate` is the source's own count for the part of the request it applied, not the count after the gate. Keep paging by `page`, not by comparing lots seen to `total_estimate`.",
+            "description": "Search lots from one source. Cache hits cost 0 credits. Each source pushes down the filters its site can apply (keyword everywhere; year, damage, title and price on IAA Canada; make and year on the Copart feed; a single make on IAA US), and every page is then run through the same local gate the app uses, so a filter the source cannot apply still holds \u2014 the lots it removes are counted in `filtered_out`. A cache hit is never refused for balance: the pre-authorisation checks the cache first, so an account at 0 credits can still replay a cached page. A page can therefore be short or empty while `total_estimate` is large: `total_estimate` is the source's own count for the part of the request it applied, not the count after the gate. Keep paging by `page`, not by comparing lots seen to `total_estimate`.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"source\": \"copart_us\",\n  \"makes\": [\n    \"HONDA\"\n  ],\n  \"models\": [\n    \"CIVIC\"\n  ],\n  \"year_min\": 2020,\n  \"year_max\": 2024\n}"
@@ -84,7 +408,7 @@
                 }
               ]
             },
-            "description": "Always bypasses cache so bids and sale state are live. 1 credit on a hit. On copart_us and copart_ca the source of truth is the Copart Sales Data feed we import three times a day (08:00, 14:00, 19:00 New York time), not a live page fetch, so a lot is at most a few hours old there; IAA and GovDeals lookups hit the auction live. A lot the source no longer lists \u2014 sold and removed, or withdrawn \u2014 is a 404 here even while /inventory still carries it; see `Lot.isAuctionClosed` for how to read sale status on a hit. A miss is not free: the lookup still fires a live source query, so a 404 that ran that query is charged a reduced miss fee of 1 credit. Request-shape 400s cost nothing, and so does an unsupported source, which is refused before any query runs. The exact amount is on X-Credits-Charged."
+            "description": "Always bypasses cache so bids and sale state are live. 1 credit on a hit. On copart_us and copart_ca the source of truth is the Copart Sales Data feed we import three times a day (08:00, 14:00, 19:00 New York time), not a live page fetch, so a lot is at most a few hours old there; IAA lookups hit the auction live. A lot the source no longer lists \u2014 sold and removed, or withdrawn \u2014 is a 404 here even while /inventory still carries it; see `Lot.isAuctionClosed` for how to read sale status on a hit. A miss is not free: the lookup still fires a live source query, so a 404 that ran that query is charged a reduced miss fee of 1 credit. Request-shape 400s cost nothing, and so does an unsupported source, which is refused before any query runs. The exact amount is on X-Credits-Charged."
           }
         },
         {
@@ -276,7 +600,7 @@
                   "key": "source",
                   "value": "",
                   "disabled": true,
-                  "description": "Restrict to one source, e.g. govdeals_us."
+                  "description": "Restrict to one source, e.g. copart_us."
                 },
                 {
                   "key": "q",
@@ -910,7 +1234,7 @@
               ],
               "variable": []
             },
-            "description": "The shape of `yards` depends on the source, so switch on `source` before reading it.\n\n- `copart_ca`, `copart_us` \u2014 physical yards: `{ code, name, region }`, where region is the province or state, uppercase.\n- `iaai_ca` \u2014 the .NET provincial branch catalogue: `{ id, name, province }`. Note `id` is a NUMBER and there is no `code`; a client written against the Copart shape reads undefined here.\n- `iaai_uk`, `iaai_us`, `copart_uk`, `copart_de`, `govdeals_us` \u2014 `yards` is an empty array and a `note` explains what to pass to /lots/search instead. This is the documented answer for those sources, not a failure or an empty catalogue.\n\n0 credits."
+            "description": "The shape of `yards` depends on the source, so switch on `source` before reading it.\n\n- `copart_ca`, `copart_us` \u2014 physical yards: `{ code, name, region }`, where region is the province or state, uppercase.\n- `iaai_ca` \u2014 the .NET provincial branch catalogue: `{ id, name, province }`. Note `id` is a NUMBER and there is no `code`; a client written against the Copart shape reads undefined here.\n- `iaai_uk`, `iaai_us`, `copart_uk`, `copart_de` \u2014 `yards` is an empty array and a `note` explains what to pass to /lots/search instead. This is the documented answer for those sources, not a failure or an empty catalogue.\n\n0 credits."
           }
         }
       ]
@@ -1584,6 +1908,80 @@
       "name": "Market data",
       "item": [
         {
+          "name": "GET /sales \u00b7 Sold comparables",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/sales",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "sales"
+              ],
+              "query": [
+                {
+                  "key": "make",
+                  "value": "FORD",
+                  "disabled": true,
+                  "description": "Exact make, case-insensitive."
+                },
+                {
+                  "key": "model",
+                  "value": "F150",
+                  "disabled": true,
+                  "description": "Exact model, case-insensitive."
+                },
+                {
+                  "key": "year_from",
+                  "value": "2015",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "year_to",
+                  "value": "2020",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "source",
+                  "value": "copart_us,iaai_us",
+                  "disabled": true,
+                  "description": "Comma-separated source ids to include."
+                },
+                {
+                  "key": "date_from",
+                  "value": "2026-01-01",
+                  "disabled": true,
+                  "description": "Only cycles on or after this date (YYYY-MM-DD, UTC)."
+                },
+                {
+                  "key": "date_to",
+                  "value": "",
+                  "disabled": true,
+                  "description": "Only cycles on or before this date (YYYY-MM-DD, UTC)."
+                },
+                {
+                  "key": "page",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "page_size",
+                  "value": "",
+                  "disabled": true,
+                  "description": ""
+                }
+              ],
+              "variable": []
+            },
+            "description": "Recorded auction cycles across the archive \u2014 the closest thing to sold comparables. Filter by make, model, year range, source and sale-date range; paginated. Costs 1 credit.\n\n**What a row is.** Each row is one past auction cycle of a distinct lot: the date it ran (`sale_date_utc`, epoch ms) and the last pre-bid we recorded before it relisted (`high_bid_value`, in the lot's own currency). That pre-bid is the nearest figure to a sale price the auctions publish \u2014 a confirmed hammer price (`winning_bid_value`) exists for only a minority, and `sale_event_status` holds the outcome where the source states one (e.g. IAA Sold / IfBid / Pass). Treat `high_bid_value` as the bidding level reached, not a settlement."
+          }
+        },
+        {
           "name": "GET /stats/market \u00b7 Aggregate market statistics",
           "request": {
             "method": "GET",
@@ -1652,7 +2050,7 @@
                   "key": "tax_region",
                   "value": "QC",
                   "disabled": true,
-                  "description": "Canadian province (QC, ON, AB, BC, MB, SK, NB, NS, NL or PE) for iaai_ca / copart_ca, or a US state (FL, TX, \u2026 incl. DC) for iaai_us / copart_us / govdeals_us. Validated against the source's country: a region the market cannot charge is refused with `invalid_tax_region` rather than applied by name. "
+                  "description": "Canadian province (QC, ON, AB, BC, MB, SK, NB, NS, NL or PE) for iaai_ca / copart_ca, or a US state (FL, TX, \u2026 incl. DC) for iaai_us / copart_us. Validated against the source's country: a region the market cannot charge is refused with `invalid_tax_region` rather than applied by name. The UK and Ger"
                 },
                 {
                   "key": "include_taxes",

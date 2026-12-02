@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "SalvageAlert Developer API",
-    "version": "1.7.0",
-    "description": "REST API for real-time IAA and Copart salvage auction inventory across the US, Canada, UK and Germany. Unified Lot schema across all eight sources, plus an archived-inventory browse endpoint. Free tier: 50 credits on signup.\n\n**Field conventions.** Timestamp units and boolean representation are NOT uniform across this API, and the exceptions are the ones that bite. Read `x-conventions` before you write a deserializer \u2014 it is four short rules and it is where the millisecond fields are named.\n\n**Versioning.** Additive changes (new fields, new optional parameters, new endpoints) ship without notice and bump the minor version \u2014 treat unknown response fields as forgivable. Removals and meaning changes bump the major version and are announced first. Every version is listed with its date and its changes in `x-changelog`, newest first; diff that array rather than the whole spec. See `x-deprecation-policy` for what we promise before anything is removed.",
+    "version": "1.9.0",
+    "description": "REST API for real-time IAA and Copart salvage auction inventory across the US, Canada, UK and Germany. Unified Lot schema across all eight sources, plus an archived-inventory browse endpoint. 50 free credits are granted when you turn API access on.\n\n**Field conventions.** Timestamp units and boolean representation are NOT uniform across this API, and the exceptions are the ones that bite. Read `x-conventions` before you write a deserializer \u2014 it is four short rules and it is where the millisecond fields are named.\n\n**Versioning.** Additive changes (new fields, new optional parameters, new endpoints) ship without notice and bump the minor version \u2014 treat unknown response fields as forgivable. Removals and meaning changes bump the major version and are announced first. Every version is listed with its date and its changes in `x-changelog`, newest first; diff that array rather than the whole spec. See `x-deprecation-policy` for what we promise before anything is removed.\n\n**Idempotency.** Send an `Idempotency-Key` header on a POST and a retry carrying the same key (scoped to your API key) returns the stored response and is NOT charged again \u2014 safe to replay a request whose response you never received. A duplicate that arrives while the first is still running gets `409 idempotency_in_flight`; retry shortly. Keys are remembered for 24 hours. A transient failure (429, 402, 5xx) is not stored, so the same key is free to retry.\n\n**Test mode.** Mint a test key (prefixed `sa_test_`, instead of `sa_live_`) from your API dashboard. It authenticates exactly like a live key but is NEVER charged, and the catalogue endpoints return fixed sample data rather than real inventory \u2014 so you can build an integration without burning credits or depending on live lots. Every test response carries the header `X-Test-Mode: true` and a `test_mode: true` field; image, zip and CSV endpoints return a stub in test mode. Switch to your `sa_live_` key for real data.\n\n**Examples.** Runnable cURL, Node and Python, a Postman collection and a mirror of this spec: https://github.com/SalvageAlert/SalvageAlert-API-Docs",
     "contact": {
       "name": "SalvageAlert",
       "url": "https://salvagealert.com/developers"
@@ -22,8 +22,8 @@
   "x-conventions": [
     {
       "topic": "Timestamps",
-      "rule": "FOUR representations, and which one you get depends on the field, not the endpoint. (1) Epoch SECONDS \u2014 every `*_at` field, plus `archived_at`, `last_seen_utc`, `first_seen_utc`, `sold_at`, `created_at`, `enrolled_at` and the `since`/`until`/`updated_since` query parameters. This is the default; assume it unless named below. (2) Epoch MILLISECONDS \u2014 exactly two fields: `sale_date_utc` (snake_case objects) and `auctionDateUTC` (the camelCase Lot from /lots/search and /lots/{source}/{lot_key}). They are the same instant in the same unit under two names, and they are the only ms fields on the API. (3) ISO-8601 UTC strings \u2014 every timestamp inside the /matches.csv file, including its `sale_date_utc` column, because a spreadsheet will not open an epoch integer as a date. (4) `YYYY-MM-DD` calendar dates \u2014 `Usage.per_day[].day` (UTC days) and `FxRates.date` (passed through from the upstream reference source), which name a day rather than an instant and carry no time zone.",
-      "trap": "Feeding `sale_date_utc` or `auctionDateUTC` to a seconds-based constructor lands you in the year 57,000; feeding a seconds field to a ms-based one lands you in 1970. Both fail silently and both have a plausible-looking date on the other side. Divide by 1000, do not guess by magnitude."
+      "rule": "FOUR representations, and which one you get depends on the field, not the endpoint. (1) Epoch SECONDS \u2014 every `*_at` field, plus `archived_at`, `last_seen_utc`, `first_seen_utc`, `sold_at`, `created_at`, `enrolled_at` and the `since`/`until`/`updated_since` query parameters. This is the default; assume it unless named below. (2) Epoch MILLISECONDS \u2014 the exceptions, named here in full: `sale_date_utc` (snake_case objects) and `auctionDateUTC` (the camelCase Lot from /lots/search and /lots/{source}/{lot_key}), the same instant in the same unit under two names; `buyNowClosingDateUTC` on the same Lot; and on /auctions, `start_utc`, `iaai_us_upcoming_days[].date_utc` and `copart_checked_at` \u2014 the last one despite its `_at` suffix, so it is the one exception to rule (1). (3) ISO-8601 UTC strings \u2014 every timestamp inside the /matches.csv file, including its `sale_date_utc` column, because a spreadsheet will not open an epoch integer as a date. (4) `YYYY-MM-DD` calendar dates \u2014 `Usage.per_day[].day` (UTC days) and `FxRates.date` (passed through from the upstream reference source), which name a day rather than an instant and carry no time zone.",
+      "trap": "Feeding any field named in (2) to a seconds-based constructor lands you in the year 57,000; feeding a seconds field to a ms-based one lands you in 1970. Both fail silently and both have a plausible-looking date on the other side. Divide by 1000, do not guess by magnitude."
     },
     {
       "topic": "Booleans",
@@ -48,6 +48,35 @@
     "exceptions": "Two things can change without that notice, because neither is a contract: the CONTENT of the auction data (a source restating a lot's damage or sale date), and anything we must change to close a security hole or honour a source's or a regulator's demand. Credit prices per endpoint and plan rate limits are commercial terms rather than API shape \u2014 those follow the billing terms, not this policy."
   },
   "x-changelog": [
+    {
+      "version": "1.9.0",
+      "date": "2026-11-02",
+      "changes": [
+        "New: boats and jet skis, the catalogue behind boat.vin. `GET /boats` (search, 1 credit per page), `GET /boats/{source}/{lot_key}` (one lot with bid trail, sale history and sold comparables, 1 credit), `GET /boats/hin/{hin}` (HIN decode plus every listing that carried it, 1 credit) and `GET /boats/makes` (filter values, free). Same keys, credits and rate limits as every other endpoint."
+      ]
+    },
+    {
+      "version": "1.8.0",
+      "date": "2026-10-30",
+      "changes": [
+        "`govdeals_us` is no longer a source. It had no lots in the catalogue and no working transport, so every request naming it already came back empty; it is now refused with 400 `invalid_source` like any other unknown id, and it is gone from the `Source` enum and every list that repeated it."
+      ]
+    },
+    {
+      "version": "1.7.2",
+      "date": "2026-10-27",
+      "changes": [
+        "Documentation only: `x-conventions` named `sale_date_utc` and `auctionDateUTC` as the only millisecond fields. `Lot.buyNowClosingDateUTC` and, on /auctions, `start_utc`, `iaai_us_upcoming_days[].date_utc` and `copart_checked_at` have always been milliseconds too, and are now listed there. No value changed.",
+        "Documentation only: the 50 free credits are granted when the account turns API access on, not at sign-up."
+      ]
+    },
+    {
+      "version": "1.7.1",
+      "date": "2026-10-24",
+      "changes": [
+        "/vin/{vin}/history and /vin/batch: each `prior_sales` entry carries `kind`. `buy_now` is new: the lot was offered at Buy Now for `high_bid_value`, went unsold and was put back on auction. Every entry before this release is `auction`."
+      ]
+    },
     {
       "version": "1.7.0",
       "date": "2026-09-22",
@@ -162,6 +191,10 @@
       "description": "Search and fetch salvage auction lots"
     },
     {
+      "name": "Boats",
+      "description": "Boats and jet skis at Copart and IAA in the US and Canada, upcoming and sold (the boat.vin catalogue), and HIN decoding"
+    },
+    {
       "name": "Inventory",
       "description": "Browse the public archived-inventory index (every crawled source)"
     },
@@ -203,13 +236,940 @@
     }
   ],
   "paths": {
+    "/boats": {
+      "get": {
+        "tags": [
+          "Boats"
+        ],
+        "summary": "Search boats and jet skis",
+        "description": "The boat.vin catalogue: every boat and personal watercraft listed at Copart and IAA in the US and Canada, upcoming and kept after the sale with the last bid seen. 1 credit per page; a 4xx is never billed.",
+        "operationId": "searchBoats",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "live",
+                "ended",
+                "all"
+              ],
+              "default": "all"
+            },
+            "description": "`live` = upcoming and running auctions, `ended` = the sold archive."
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "boat",
+                "pwc"
+              ]
+            },
+            "description": "`pwc` = jet skis / personal watercraft."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "description": "Free text: make, model, place or a HIN. Makes, years, regions and \"jet ski\" are read out of it (see `query_reading`)."
+          },
+          {
+            "name": "make",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Any spelling the auctions use (\"SEA RAY\", \"Searay\", \"SEAR\")."
+          },
+          {
+            "name": "hull",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pontoon",
+                "bass",
+                "aluminum",
+                "center-console",
+                "bowrider",
+                "cruiser",
+                "wake",
+                "deck",
+                "sail",
+                "pwc"
+              ]
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "copart_us",
+                "copart_ca",
+                "iaai_us",
+                "iaai_ca"
+              ]
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "us",
+                "ca"
+              ]
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            "description": "US state or Canadian province code (FL, TX, ON\u2026)."
+          },
+          {
+            "name": "year_min",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "year_max",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "len_min",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Length in feet. Only lots whose listing states a length (about one in five)."
+          },
+          {
+            "name": "len_max",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "damage",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Damage bucket slug, e.g. `flood`, `fire`, `mechanical` (see /boats/makes)."
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "salvage",
+                "rebuilt",
+                "parts"
+              ]
+            }
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            },
+            "description": "With `lng`: sort by distance from this point."
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "radius",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 3000
+            },
+            "description": "Miles from lat/lng."
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "newest",
+                "ending",
+                "year_desc",
+                "year_asc",
+                "price_desc",
+                "price_asc",
+                "sold_recent"
+              ],
+              "default": "newest"
+            },
+            "description": "`ending` = soonest sale first, then past sales newest first."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 400,
+              "default": 1
+            }
+          },
+          {
+            "name": "per_page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 24
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ total, page, per_page, pages, query_reading?, items: BoatLot[] }`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Unique id for this request \u2014 reference when contacting support."
+              },
+              "X-Credits-Charged": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Credits deducted from this call (0 on cache hit or free endpoints). May be fractional \u2014 some endpoints cost 0.2 credits."
+              },
+              "X-Credits-Balance": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Remaining credits after this call. May be fractional."
+              },
+              "X-Credits-Warning": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "low",
+                    "out"
+                  ]
+                },
+                "description": "Sent only when the balance after this call is under 10% of your last grant or under 10 credits (`low`), or already zero (`out`). Absent otherwise. Top up before the next call 402s."
+              },
+              "X-RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Per-minute call ceiling for this key."
+              },
+              "X-RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Calls you can still make right now. The allowance refills continuously at `X-RateLimit-Limit` per 60 seconds rather than resetting on a clock boundary, so this climbs back on its own between calls."
+              },
+              "X-RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix SECONDS at which the allowance is back to full. It is not a cliff you must wait for: the refill is continuous, so a single slot frees well before this. On a 429, `Retry-After` is the number you want."
+              },
+              "X-Salvagealert-Warning": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Present only when something about the CALLING KEY needs attention, on an otherwise successful response. Today the one case is a key with no project URL, which will be disabled on 2026-10-01 (after which the same key gets 401 `key_revoked_missing_project_url` instead). Log this header. It is human-readable prose, not a code \u2014 do not parse it; its presence is the signal, and the remedy is always to set a project URL at /app/api and rotate."
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthenticated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "error": {
+                    "code": "invalid_credentials",
+                    "message": "See `code` for the failure class."
+                  },
+                  "request_id": "5f3d6e92-1234-5678-9abc-def012345678"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Insufficient credits",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Unique id for this request \u2014 reference when contacting support."
+              },
+              "X-Credits-Balance": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Credits actually available, for comparison against the cost quoted in the message. The body carries the same value as `balance`, plus `credits_url`, `plan_url` and a `hint`."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "error": {
+                    "code": "insufficient_credits",
+                    "message": "This call costs 1 credit(s); your balance is 0. Top up from your dashboard."
+                  },
+                  "request_id": "5f3d6e92-1234-5678-9abc-def012345678",
+                  "balance": 0,
+                  "credits_url": "https://salvagealert.com/app/settings/developer",
+                  "plan_url": "https://salvagealert.com/pricing",
+                  "hint": "Buy a one-off credit pack from your API dashboard, or move to Starter for 500 credits a month."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate-limited",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Unique id for this request \u2014 reference when contacting support."
+              },
+              "X-Credits-Charged": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Credits deducted from this call (0 on cache hit or free endpoints). May be fractional \u2014 some endpoints cost 0.2 credits."
+              },
+              "X-Credits-Balance": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Remaining credits after this call. May be fractional."
+              },
+              "X-Credits-Warning": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "low",
+                    "out"
+                  ]
+                },
+                "description": "Sent only when the balance after this call is under 10% of your last grant or under 10 credits (`low`), or already zero (`out`). Absent otherwise. Top up before the next call 402s."
+              },
+              "X-RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Per-minute call ceiling for this key."
+              },
+              "X-RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Calls you can still make right now. The allowance refills continuously at `X-RateLimit-Limit` per 60 seconds rather than resetting on a clock boundary, so this climbs back on its own between calls."
+              },
+              "X-RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix SECONDS at which the allowance is back to full. It is not a cliff you must wait for: the refill is continuous, so a single slot frees well before this. On a 429, `Retry-After` is the number you want."
+              },
+              "X-Salvagealert-Warning": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Present only when something about the CALLING KEY needs attention, on an otherwise successful response. Today the one case is a key with no project URL, which will be disabled on 2026-10-01 (after which the same key gets 401 `key_revoked_missing_project_url` instead). Log this header. It is human-readable prose, not a code \u2014 do not parse it; its presence is the signal, and the remedy is always to set a project URL at /app/api and rotate."
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds to wait before retrying \u2014 the exact moment a slot frees."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "error": {
+                    "code": "rate_limit",
+                    "message": "See `code` for the failure class."
+                  },
+                  "request_id": "5f3d6e92-1234-5678-9abc-def012345678"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/boats/{source}/{lot_key}": {
+      "get": {
+        "tags": [
+          "Boats"
+        ],
+        "summary": "Fetch one boat lot",
+        "description": "Photos, HIN, damage, title, engine, every sale the lot went through, its bid trail, what similar boats sold for (`comps`) and similar lots. 1 credit; 404 is free.",
+        "operationId": "getBoat",
+        "parameters": [
+          {
+            "name": "source",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "copart_us",
+                "copart_ca",
+                "iaai_us",
+                "iaai_ca"
+              ]
+            }
+          },
+          {
+            "name": "lot_key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The auction\u2019s stock number."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ boat, comps, similar }`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Unique id for this request \u2014 reference when contacting support."
+              },
+              "X-Credits-Charged": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Credits deducted from this call (0 on cache hit or free endpoints). May be fractional \u2014 some endpoints cost 0.2 credits."
+              },
+              "X-Credits-Balance": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Remaining credits after this call. May be fractional."
+              },
+              "X-Credits-Warning": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "low",
+                    "out"
+                  ]
+                },
+                "description": "Sent only when the balance after this call is under 10% of your last grant or under 10 credits (`low`), or already zero (`out`). Absent otherwise. Top up before the next call 402s."
+              },
+              "X-RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Per-minute call ceiling for this key."
+              },
+              "X-RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Calls you can still make right now. The allowance refills continuously at `X-RateLimit-Limit` per 60 seconds rather than resetting on a clock boundary, so this climbs back on its own between calls."
+              },
+              "X-RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix SECONDS at which the allowance is back to full. It is not a cliff you must wait for: the refill is continuous, so a single slot frees well before this. On a 429, `Retry-After` is the number you want."
+              },
+              "X-Salvagealert-Warning": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Present only when something about the CALLING KEY needs attention, on an otherwise successful response. Today the one case is a key with no project URL, which will be disabled on 2026-10-01 (after which the same key gets 401 `key_revoked_missing_project_url` instead). Log this header. It is human-readable prose, not a code \u2014 do not parse it; its presence is the signal, and the remedy is always to set a project URL at /app/api and rotate."
+              }
+            }
+          },
+          "400": {
+            "description": "Bad source or stock number. Never billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "error": {
+                    "code": "invalid_source",
+                    "message": "See `code` for the failure class."
+                  },
+                  "request_id": "5f3d6e92-1234-5678-9abc-def012345678"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Insufficient credits",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Unique id for this request \u2014 reference when contacting support."
+              },
+              "X-Credits-Balance": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Credits actually available, for comparison against the cost quoted in the message. The body carries the same value as `balance`, plus `credits_url`, `plan_url` and a `hint`."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "error": {
+                    "code": "insufficient_credits",
+                    "message": "This call costs 1 credit(s); your balance is 0. Top up from your dashboard."
+                  },
+                  "request_id": "5f3d6e92-1234-5678-9abc-def012345678",
+                  "balance": 0,
+                  "credits_url": "https://salvagealert.com/app/settings/developer",
+                  "plan_url": "https://salvagealert.com/pricing",
+                  "hint": "Buy a one-off credit pack from your API dashboard, or move to Starter for 500 credits a month."
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such boat lot. Never billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "error": {
+                    "code": "not_found",
+                    "message": "See `code` for the failure class."
+                  },
+                  "request_id": "5f3d6e92-1234-5678-9abc-def012345678"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/boats/hin/{hin}": {
+      "get": {
+        "tags": [
+          "Boats"
+        ],
+        "summary": "Decode a HIN and list its auctions",
+        "description": "Decodes a hull identification number (builder code, serial, month and year built, model year, in the current, model-year and straight-year formats) and returns every Copart and IAA listing in the archive that carried it, plus how the builder code is filed. A 3-character builder code alone decodes too. 1 credit.",
+        "operationId": "boatHin",
+        "parameters": [
+          {
+            "name": "hin",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "12 characters, 14 with a country prefix; dashes and spaces ignored."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ hin, decode, builder_code, listings: BoatLot[] }`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            },
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Unique id for this request \u2014 reference when contacting support."
+              },
+              "X-Credits-Charged": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Credits deducted from this call (0 on cache hit or free endpoints). May be fractional \u2014 some endpoints cost 0.2 credits."
+              },
+              "X-Credits-Balance": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Remaining credits after this call. May be fractional."
+              },
+              "X-Credits-Warning": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "low",
+                    "out"
+                  ]
+                },
+                "description": "Sent only when the balance after this call is under 10% of your last grant or under 10 credits (`low`), or already zero (`out`). Absent otherwise. Top up before the next call 402s."
+              },
+              "X-RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Per-minute call ceiling for this key."
+              },
+              "X-RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Calls you can still make right now. The allowance refills continuously at `X-RateLimit-Limit` per 60 seconds rather than resetting on a clock boundary, so this climbs back on its own between calls."
+              },
+              "X-RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix SECONDS at which the allowance is back to full. It is not a cliff you must wait for: the refill is continuous, so a single slot frees well before this. On a 429, `Retry-After` is the number you want."
+              },
+              "X-Salvagealert-Warning": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Present only when something about the CALLING KEY needs attention, on an otherwise successful response. Today the one case is a key with no project URL, which will be disabled on 2026-10-01 (after which the same key gets 401 `key_revoked_missing_project_url` instead). Log this header. It is human-readable prose, not a code \u2014 do not parse it; its presence is the signal, and the remedy is always to set a project URL at /app/api and rotate."
+              }
+            }
+          },
+          "400": {
+            "description": "Not a HIN. Never billed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "error": {
+                    "code": "invalid_hin",
+                    "message": "See `code` for the failure class."
+                  },
+                  "request_id": "5f3d6e92-1234-5678-9abc-def012345678"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Insufficient credits",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Unique id for this request \u2014 reference when contacting support."
+              },
+              "X-Credits-Balance": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Credits actually available, for comparison against the cost quoted in the message. The body carries the same value as `balance`, plus `credits_url`, `plan_url` and a `hint`."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "error": {
+                    "code": "insufficient_credits",
+                    "message": "This call costs 1 credit(s); your balance is 0. Top up from your dashboard."
+                  },
+                  "request_id": "5f3d6e92-1234-5678-9abc-def012345678",
+                  "balance": 0,
+                  "credits_url": "https://salvagealert.com/app/settings/developer",
+                  "plan_url": "https://salvagealert.com/pricing",
+                  "hint": "Buy a one-off credit pack from your API dashboard, or move to Starter for 500 credits a month."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/boats/makes": {
+      "get": {
+        "tags": [
+          "Boats"
+        ],
+        "summary": "Boat filter values",
+        "description": "Makes (with how many are upcoming), hull types, damage and title buckets, regions, sources and the year range, narrowed by the same filters as /boats. Free.",
+        "operationId": "boatFacets",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "live",
+                "ended",
+                "all"
+              ],
+              "default": "all"
+            },
+            "description": "`live` = upcoming and running auctions, `ended` = the sold archive."
+          },
+          {
+            "name": "kind",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "boat",
+                "pwc"
+              ]
+            },
+            "description": "`pwc` = jet skis / personal watercraft."
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            },
+            "description": "Free text: make, model, place or a HIN. Makes, years, regions and \"jet ski\" are read out of it (see `query_reading`)."
+          },
+          {
+            "name": "make",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Any spelling the auctions use (\"SEA RAY\", \"Searay\", \"SEAR\")."
+          },
+          {
+            "name": "hull",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pontoon",
+                "bass",
+                "aluminum",
+                "center-console",
+                "bowrider",
+                "cruiser",
+                "wake",
+                "deck",
+                "sail",
+                "pwc"
+              ]
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "copart_us",
+                "copart_ca",
+                "iaai_us",
+                "iaai_ca"
+              ]
+            }
+          },
+          {
+            "name": "country",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "us",
+                "ca"
+              ]
+            }
+          },
+          {
+            "name": "region",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{2}$"
+            },
+            "description": "US state or Canadian province code (FL, TX, ON\u2026)."
+          },
+          {
+            "name": "year_min",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "year_max",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "len_min",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Length in feet. Only lots whose listing states a length (about one in five)."
+          },
+          {
+            "name": "len_max",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "damage",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Damage bucket slug, e.g. `flood`, `fire`, `mechanical` (see /boats/makes)."
+          },
+          {
+            "name": "title",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "salvage",
+                "rebuilt",
+                "parts"
+              ]
+            }
+          },
+          {
+            "name": "lat",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            },
+            "description": "With `lng`: sort by distance from this point."
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "radius",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 3000
+            },
+            "description": "Miles from lat/lng."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "`{ makes, sources, years, damages, titles, hulls, regions }`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/lots/search": {
       "post": {
         "tags": [
           "Lots"
         ],
         "summary": "Search lots",
-        "description": "Search lots from one source. Cache hits cost 0 credits. Each source pushes down the filters its site can apply (keyword everywhere; year, damage, title and price on IAA Canada; make and year on the Copart feed; a single make on IAA US and GovDeals), and every page is then run through the same local gate the app uses, so a filter the source cannot apply still holds \u2014 the lots it removes are counted in `filtered_out`. A cache hit is never refused for balance: the pre-authorisation checks the cache first, so an account at 0 credits can still replay a cached page. A page can therefore be short or empty while `total_estimate` is large: `total_estimate` is the source's own count for the part of the request it applied, not the count after the gate. Keep paging by `page`, not by comparing lots seen to `total_estimate`.",
+        "description": "Search lots from one source. Cache hits cost 0 credits. Each source pushes down the filters its site can apply (keyword everywhere; year, damage, title and price on IAA Canada; make and year on the Copart feed; a single make on IAA US), and every page is then run through the same local gate the app uses, so a filter the source cannot apply still holds \u2014 the lots it removes are counted in `filtered_out`. A cache hit is never refused for balance: the pre-authorisation checks the cache first, so an account at 0 credits can still replay a cached page. A page can therefore be short or empty while `total_estimate` is large: `total_estimate` is the source's own count for the part of the request it applied, not the count after the gate. Keep paging by `page`, not by comparing lots seen to `total_estimate`.",
         "operationId": "searchLots",
         "requestBody": {
           "required": true,
@@ -434,6 +1394,23 @@
                 }
               }
             }
+          },
+          "502": {
+            "description": "The auction site did not answer the live query. Never billed; retry shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "error": {
+                    "code": "upstream_unavailable",
+                    "message": "See `code` for the failure class."
+                  },
+                  "request_id": "5f3d6e92-1234-5678-9abc-def012345678"
+                }
+              }
+            }
           }
         }
       }
@@ -444,7 +1421,7 @@
           "Lots"
         ],
         "summary": "Fetch a single lot by stock #",
-        "description": "Always bypasses cache so bids and sale state are live. 1 credit on a hit. On copart_us and copart_ca the source of truth is the Copart Sales Data feed we import three times a day (08:00, 14:00, 19:00 New York time), not a live page fetch, so a lot is at most a few hours old there; IAA and GovDeals lookups hit the auction live. A lot the source no longer lists \u2014 sold and removed, or withdrawn \u2014 is a 404 here even while /inventory still carries it; see `Lot.isAuctionClosed` for how to read sale status on a hit. A miss is not free: the lookup still fires a live source query, so a 404 that ran that query is charged a reduced miss fee of 1 credit. Request-shape 400s cost nothing, and so does an unsupported source, which is refused before any query runs. The exact amount is on X-Credits-Charged.",
+        "description": "Always bypasses cache so bids and sale state are live. 1 credit on a hit. On copart_us and copart_ca the source of truth is the Copart Sales Data feed we import three times a day (08:00, 14:00, 19:00 New York time), not a live page fetch, so a lot is at most a few hours old there; IAA lookups hit the auction live. A lot the source no longer lists \u2014 sold and removed, or withdrawn \u2014 is a 404 here even while /inventory still carries it; see `Lot.isAuctionClosed` for how to read sale status on a hit. A miss is not free: the lookup still fires a live source query, so a 404 that ran that query is charged a reduced miss fee of 1 credit. Request-shape 400s cost nothing, and so does an unsupported source, which is refused before any query runs. The exact amount is on X-Credits-Charged.",
         "operationId": "getLot",
         "parameters": [
           {
@@ -544,7 +1521,7 @@
             }
           },
           "400": {
-            "description": "`invalid_source`, `missing_lot_key`, or `unsupported_source` \u2014 iaai_uk and govdeals_us have no stock-number lookup (their search cannot address a lot by our key); use /inventory or /lots/search for those. Never billed.",
+            "description": "`invalid_source`, `missing_lot_key`, or `unsupported_source` \u2014 iaai_uk has no live stock-number lookup (its search cannot address a lot by our key); use /inventory/{source}/{lot_key} for those. Never billed.",
             "content": {
               "application/json": {
                 "schema": {
@@ -648,6 +1625,23 @@
                 "example": {
                   "error": {
                     "code": "rate_limit",
+                    "message": "See `code` for the failure class."
+                  },
+                  "request_id": "5f3d6e92-1234-5678-9abc-def012345678"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The auction site did not answer the live query. Never billed; retry shortly.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "error": {
+                    "code": "upstream_unavailable",
                     "message": "See `code` for the failure class."
                   },
                   "request_id": "5f3d6e92-1234-5678-9abc-def012345678"
@@ -1222,7 +2216,7 @@
             "schema": {
               "$ref": "#/components/schemas/Source"
             },
-            "description": "Restrict to one source, e.g. govdeals_us."
+            "description": "Restrict to one source, e.g. copart_us."
           },
           {
             "name": "q",
@@ -3444,7 +4438,7 @@
           "Reference"
         ],
         "summary": "Yard / branch catalogue",
-        "description": "The shape of `yards` depends on the source, so switch on `source` before reading it.\n\n- `copart_ca`, `copart_us` \u2014 physical yards: `{ code, name, region }`, where region is the province or state, uppercase.\n- `iaai_ca` \u2014 the .NET provincial branch catalogue: `{ id, name, province }`. Note `id` is a NUMBER and there is no `code`; a client written against the Copart shape reads undefined here.\n- `iaai_uk`, `iaai_us`, `copart_uk`, `copart_de`, `govdeals_us` \u2014 `yards` is an empty array and a `note` explains what to pass to /lots/search instead. This is the documented answer for those sources, not a failure or an empty catalogue.\n\n0 credits.",
+        "description": "The shape of `yards` depends on the source, so switch on `source` before reading it.\n\n- `copart_ca`, `copart_us` \u2014 physical yards: `{ code, name, region }`, where region is the province or state, uppercase.\n- `iaai_ca` \u2014 the .NET provincial branch catalogue: `{ id, name, province }`. Note `id` is a NUMBER and there is no `code`; a client written against the Copart shape reads undefined here.\n- `iaai_uk`, `iaai_us`, `copart_uk`, `copart_de` \u2014 `yards` is an empty array and a `note` explains what to pass to /lots/search instead. This is the documented answer for those sources, not a failure or an empty catalogue.\n\n0 credits.",
         "operationId": "listYards",
         "parameters": [
           {
@@ -8470,6 +9464,330 @@
         }
       }
     },
+    "/sales": {
+      "get": {
+        "tags": [
+          "Market data"
+        ],
+        "summary": "Sold comparables",
+        "description": "Recorded auction cycles across the archive \u2014 the closest thing to sold comparables. Filter by make, model, year range, source and sale-date range; paginated. Costs 1 credit.\n\n**What a row is.** Each row is one past auction cycle of a distinct lot: the date it ran (`sale_date_utc`, epoch ms) and the last pre-bid we recorded before it relisted (`high_bid_value`, in the lot's own currency). That pre-bid is the nearest figure to a sale price the auctions publish \u2014 a confirmed hammer price (`winning_bid_value`) exists for only a minority, and `sale_event_status` holds the outcome where the source states one (e.g. IAA Sold / IfBid / Pass). Treat `high_bid_value` as the bidding level reached, not a settlement.",
+        "operationId": "getSales",
+        "parameters": [
+          {
+            "name": "make",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "FORD",
+            "description": "Exact make, case-insensitive."
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "example": "F150",
+            "description": "Exact model, case-insensitive."
+          },
+          {
+            "name": "year_from",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 2015
+          },
+          {
+            "name": "year_to",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "example": 2020
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated source ids to include.",
+            "example": "copart_us,iaai_us"
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Only cycles on or after this date (YYYY-MM-DD, UTC).",
+            "example": "2026-01-01"
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Only cycles on or before this date (YYYY-MM-DD, UTC)."
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "maximum": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of sold comparables, newest cycle first",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Unique id for this request \u2014 reference when contacting support."
+              },
+              "X-Credits-Charged": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Credits deducted from this call (0 on cache hit or free endpoints). May be fractional \u2014 some endpoints cost 0.2 credits."
+              },
+              "X-Credits-Balance": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Remaining credits after this call. May be fractional."
+              },
+              "X-Credits-Warning": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "low",
+                    "out"
+                  ]
+                },
+                "description": "Sent only when the balance after this call is under 10% of your last grant or under 10 credits (`low`), or already zero (`out`). Absent otherwise. Top up before the next call 402s."
+              },
+              "X-RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Per-minute call ceiling for this key."
+              },
+              "X-RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Calls you can still make right now. The allowance refills continuously at `X-RateLimit-Limit` per 60 seconds rather than resetting on a clock boundary, so this climbs back on its own between calls."
+              },
+              "X-RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix SECONDS at which the allowance is back to full. It is not a cliff you must wait for: the refill is continuous, so a single slot frees well before this. On a 429, `Retry-After` is the number you want."
+              },
+              "X-Salvagealert-Warning": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Present only when something about the CALLING KEY needs attention, on an otherwise successful response. Today the one case is a key with no project URL, which will be disabled on 2026-10-01 (after which the same key gets 401 `key_revoked_missing_project_url` instead). Log this header. It is human-readable prose, not a code \u2014 do not parse it; its presence is the signal, and the remedy is always to set a project URL at /app/api and rotate."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "page": {
+                      "type": "integer"
+                    },
+                    "page_size": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "integer",
+                      "description": "Total matching cycles across all pages."
+                    },
+                    "sales": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/SaleComp"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid source",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "error": {
+                    "code": "invalid_source",
+                    "message": "See `code` for the failure class."
+                  },
+                  "request_id": "5f3d6e92-1234-5678-9abc-def012345678"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "error": {
+                    "code": "unauthorized",
+                    "message": "See `code` for the failure class."
+                  },
+                  "request_id": "5f3d6e92-1234-5678-9abc-def012345678"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Insufficient credits",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Unique id for this request \u2014 reference when contacting support."
+              },
+              "X-Credits-Balance": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Credits actually available, for comparison against the cost quoted in the message. The body carries the same value as `balance`, plus `credits_url`, `plan_url` and a `hint`."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "error": {
+                    "code": "insufficient_credits",
+                    "message": "This call costs 1 credit(s); your balance is 0. Top up from your dashboard."
+                  },
+                  "request_id": "5f3d6e92-1234-5678-9abc-def012345678",
+                  "balance": 0,
+                  "credits_url": "https://salvagealert.com/app/settings/developer",
+                  "plan_url": "https://salvagealert.com/pricing",
+                  "hint": "Buy a one-off credit pack from your API dashboard, or move to Starter for 500 credits a month."
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate-limited",
+            "headers": {
+              "X-Request-Id": {
+                "schema": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "description": "Unique id for this request \u2014 reference when contacting support."
+              },
+              "X-Credits-Charged": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Credits deducted from this call (0 on cache hit or free endpoints). May be fractional \u2014 some endpoints cost 0.2 credits."
+              },
+              "X-Credits-Balance": {
+                "schema": {
+                  "type": "number"
+                },
+                "description": "Remaining credits after this call. May be fractional."
+              },
+              "X-Credits-Warning": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "low",
+                    "out"
+                  ]
+                },
+                "description": "Sent only when the balance after this call is under 10% of your last grant or under 10 credits (`low`), or already zero (`out`). Absent otherwise. Top up before the next call 402s."
+              },
+              "X-RateLimit-Limit": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Per-minute call ceiling for this key."
+              },
+              "X-RateLimit-Remaining": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Calls you can still make right now. The allowance refills continuously at `X-RateLimit-Limit` per 60 seconds rather than resetting on a clock boundary, so this climbs back on its own between calls."
+              },
+              "X-RateLimit-Reset": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Unix SECONDS at which the allowance is back to full. It is not a cliff you must wait for: the refill is continuous, so a single slot frees well before this. On a 429, `Retry-After` is the number you want."
+              },
+              "X-Salvagealert-Warning": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "Present only when something about the CALLING KEY needs attention, on an otherwise successful response. Today the one case is a key with no project URL, which will be disabled on 2026-10-01 (after which the same key gets 401 `key_revoked_missing_project_url` instead). Log this header. It is human-readable prose, not a code \u2014 do not parse it; its presence is the signal, and the remedy is always to set a project URL at /app/api and rotate."
+              },
+              "Retry-After": {
+                "schema": {
+                  "type": "integer"
+                },
+                "description": "Seconds to wait before retrying \u2014 the exact moment a slot frees."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                },
+                "example": {
+                  "error": {
+                    "code": "rate_limit",
+                    "message": "See `code` for the failure class."
+                  },
+                  "request_id": "5f3d6e92-1234-5678-9abc-def012345678"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/stats/market": {
       "get": {
         "tags": [
@@ -8807,8 +10125,7 @@
                 "copart_ca",
                 "copart_us",
                 "copart_uk",
-                "copart_de",
-                "govdeals_us"
+                "copart_de"
               ]
             },
             "example": "iaai_ca"
@@ -8830,7 +10147,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Canadian province (QC, ON, AB, BC, MB, SK, NB, NS, NL or PE) for iaai_ca / copart_ca, or a US state (FL, TX, \u2026 incl. DC) for iaai_us / copart_us / govdeals_us. Validated against the source's country: a region the market cannot charge is refused with `invalid_tax_region` rather than applied by name. The UK and German markets price a flat VAT and take no region at all, so passing one there is also `invalid_tax_region`. Canadian markets default to QC; US markets return no sales tax unless a state is given.",
+            "description": "Canadian province (QC, ON, AB, BC, MB, SK, NB, NS, NL or PE) for iaai_ca / copart_ca, or a US state (FL, TX, \u2026 incl. DC) for iaai_us / copart_us. Validated against the source's country: a region the market cannot charge is refused with `invalid_tax_region` rather than applied by name. The UK and German markets price a flat VAT and take no region at all, so passing one there is also `invalid_tax_region`. Canadian markets default to QC; US markets return no sales tax unless a state is given.",
             "example": "QC"
           },
           {
@@ -8963,11 +10280,11 @@
                     },
                     "gst": {
                       "type": "number",
-                      "description": "The single remaining tax for the market, whatever it is called there. iaai_ca/copart_ca with tax_region=QC: 5% GST on the fees (not the bid). tax_region=ON: 13% HST on bid + fees. iaai_us/copart_us with a state: that state's sales tax on bid + fees at the rate of the state the YARD is in, which is a deliberate simplification: it is the state rate only with no county or local addition, it includes the buyer fees in the base although several states tax only the vehicle price, and sales tax is normally settled where the buyer registers the car rather than where they collected it. Treat it as an upper-bound estimate for an exporter, not as the assessment you will receive. iaai_uk/copart_uk: 20% UK VAT on the FEES only \u2014 the hammer price of a margin-scheme vehicle carries no VAT. copart_de: 19% MwSt, likewise on the fees only. govdeals_us: always 0, its sales tax varies by seller and jurisdiction and is not modelled. The field name is Canadian for backwards compatibility; read `tax_breakdown` for which tax you were actually quoted."
+                      "description": "The single remaining tax for the market, whatever it is called there. iaai_ca/copart_ca with tax_region=QC: 5% GST on the fees (not the bid). tax_region=ON: 13% HST on bid + fees. iaai_us/copart_us with a state: that state's sales tax on bid + fees at the rate of the state the YARD is in, which is a deliberate simplification: it is the state rate only with no county or local addition, it includes the buyer fees in the base although several states tax only the vehicle price, and sales tax is normally settled where the buyer registers the car rather than where they collected it. Treat it as an upper-bound estimate for an exporter, not as the assessment you will receive. iaai_uk/copart_uk: 20% UK VAT on the FEES only \u2014 the hammer price of a margin-scheme vehicle carries no VAT. copart_de: 19% MwSt, likewise on the fees only. The field name is Canadian for backwards compatibility; read `tax_breakdown` for which tax you were actually quoted."
                     },
                     "tax_breakdown": {
                       "type": "array",
-                      "description": "One entry per tax actually charged, naming it explicitly. Empty when include_taxes=0, when no region was resolved, or for govdeals_us. Sums to pst + gst.",
+                      "description": "One entry per tax actually charged, naming it explicitly. Empty when include_taxes=0 or when no region was resolved. Sums to pst + gst.",
                       "items": {
                         "type": "object",
                         "properties": {
@@ -9328,7 +10645,8 @@
                 "copart_us",
                 "copart_uk",
                 "copart_de",
-                "govdeals_us"
+                "japan",
+                "korea"
               ]
             },
             "description": "Filter to a single source."
@@ -9978,7 +11296,8 @@
                 "copart_us",
                 "copart_uk",
                 "copart_de",
-                "govdeals_us"
+                "japan",
+                "korea"
               ]
             },
             "description": "Filter to a single source."
@@ -10198,9 +11517,10 @@
           "iaai_us",
           "iaai_ca",
           "iaai_uk",
-          "govdeals_us"
+          "japan",
+          "korea"
         ],
-        "description": "Auction source identifier. Currencies: copart_us/iaai_us/govdeals_us = USD, copart_ca/iaai_ca = CAD, copart_uk/iaai_uk = GBP, copart_de = EUR. IAA covers North America (iaai_us, iaai_ca) plus the UK (iaai_uk, the SYNETIQ platform); govdeals_us is US government surplus."
+        "description": "Auction source identifier. Currencies: copart_us/iaai_us = USD, copart_ca/iaai_ca = CAD, copart_uk/iaai_uk = GBP, copart_de = EUR, japan = JPY, korea = KRW. IAA covers North America (iaai_us, iaai_ca) plus the UK (iaai_uk, the SYNETIQ platform)."
       },
       "ApiError": {
         "type": "object",
@@ -10253,7 +11573,7 @@
       "ErrorCode": {
         "type": "string",
         "example": "insufficient_credits",
-        "description": "Every `error.code` the API emits.\n\n**Authentication (401).** `missing_credentials` \u2014 no or malformed Authorization header. `invalid_credentials` \u2014 the key is unknown or revoked. `account_inactive` \u2014 the key is valid but the account behind it is no longer active; rotating will not help, contact support. `key_revoked_missing_project_url` \u2014 the key was swept on 2026-10-01 because it named no project URL. Set one at /app/api and rotate; see the X-Salvagealert-Warning header, which warns about this on every response BEFORE the deadline. A key whose owning user record is gone answers `account_inactive`.\n\n**Account (403).** `api_disabled` \u2014 the account is not enrolled for API access or an operator switched it off; the key is valid. Contact support.\n\n**Quota (402 / 429).** `insufficient_credits` \u2014 the call was pre-authorised against your balance and refused; X-Credits-Balance carries what you actually have. `rate_limit` \u2014 over the per-minute allowance for your plan; Retry-After names the second a slot frees.\n\n**Request shape (400, never billed).** `invalid_source` / `unsupported_source` \u2014 unknown source, or one this particular endpoint does not serve (image endpoints are IAA + Copart only). `invalid_location` (/lots/search) \u2014 a `locations` token the source cannot resolve, listed under `unknown_locations`; it is refused rather than silently widened. `invalid_title_type` (/lots/search) \u2014 a `title_types` value outside clean / salvage / rebuilt / parts. `invalid_sort`, `invalid_cursor`, `invalid_updated_since` (/inventory). `invalid_json`, `missing_vins`, `no_valid_vins`, `too_many_vins` (/vin/batch, max 50). `invalid_make_id` (/models). `invalid_year` (/vehicles/vin/{vin}) \u2014 outside 1981-2100, the range the 17-character VIN standard covers. `watch_filters_too_large` (/watches, 4 KB cap). `invalid_body` \u2014 the body was not JSON, or (PATCH /watches/{id}) named none of the patchable fields. `invalid_active` / `invalid_label` (PATCH /watches/{id}) \u2014 the field was sent with the wrong type. Webhook URL rejections: `invalid_url`, `credentials_in_url` (no `user:pass@`), `private_address` (an RFC1918, loopback or 169.254 cloud-metadata ADDRESS, which is the code this check actually emits), `private_host` (a HOSTNAME \u2014 localhost, .local or .internal), `dns_unresolvable`, `non_https`. `invalid_events` (webhooks) \u2014 an event name outside the documented set. `invalid_filters` (POST /watches) \u2014 `filters` is not a JSON object. `invalid_bid` (/fees/estimate) \u2014 `bid` is not a positive number. `invalid_tax_region` (/fees/estimate) \u2014 `tax_region` is not one the source's country can charge: QC/ON for the Canadian sources, a US state for the US ones, and none at all for iaai_uk / copart_uk / copart_de, which price a flat VAT. It is refused rather than applied by name \u2014 the fee tables are keyed on the region name alone, so `CA` would otherwise put California sales tax on a Canadian lot. `unsupported_source` \u2014 the source exists but this endpoint cannot serve it (single-lot lookup on iaai_uk / govdeals_us, galleries on copart_de, iaai_uk, govdeals_us).\n\n**Not found (404).** `not_found` \u2014 the webhook or watch id is not yours or does not exist. `lot_not_found` \u2014 no lot with that stock number; a live source query still ran, so a reduced miss fee is charged. `no_photos` / `no_anchor_image` \u2014 the lot exists but has no gallery; also charged the miss fee. `no_data` \u2014 no lots matched a market-stats query.\n\n**Upstream (502).** `upstream_unavailable` \u2014 a third-party service (NHTSA vPIC decode, safety, fuel economy, FX) did not answer, rate-limited us, or failed. Transient; retry with backoff. An upstream 429 or 5xx is always reported here and never as a request error: `invalid_vin` / `invalid_params` mean YOUR parameters, so they are worth debugging, and they used to be returned for an upstream rate limit as well.\n\n**Server (500).** `internal_error` \u2014 our fault; never billed. Quote `request_id` when reporting it. `no_photos_fetched` \u2014 every photo URL failed to download; free, retry."
+        "description": "Every `error.code` the API emits.\n\n**Authentication (401).** `missing_credentials` \u2014 no or malformed Authorization header. `invalid_credentials` \u2014 the key is unknown or revoked. `account_inactive` \u2014 the key is valid but the account behind it is no longer active; rotating will not help, contact support. `key_revoked_missing_project_url` \u2014 the key was swept on 2026-10-01 because it named no project URL. Set one at /app/api and rotate; see the X-Salvagealert-Warning header, which warns about this on every response BEFORE the deadline. A key whose owning user record is gone answers `account_inactive`.\n\n**Account (403).** `api_disabled` \u2014 the account is not enrolled for API access or an operator switched it off; the key is valid. Contact support.\n\n**Quota (402 / 429).** `insufficient_credits` \u2014 the call was pre-authorised against your balance and refused; X-Credits-Balance carries what you actually have. `rate_limit` \u2014 over the per-minute allowance for your plan; Retry-After names the second a slot frees.\n\n**Request shape (400, never billed).** `invalid_source` / `unsupported_source` \u2014 unknown source, or one this particular endpoint does not serve (image endpoints are IAA + Copart only). `invalid_location` (/lots/search) \u2014 a `locations` token the source cannot resolve, listed under `unknown_locations`; it is refused rather than silently widened. `invalid_title_type` (/lots/search) \u2014 a `title_types` value outside clean / salvage / rebuilt / parts. `invalid_sort`, `invalid_cursor`, `invalid_updated_since` (/inventory). `invalid_json`, `missing_vins`, `no_valid_vins`, `too_many_vins` (/vin/batch, max 50). `invalid_make_id` (/models). `invalid_year` (/vehicles/vin/{vin}) \u2014 outside 1981-2100, the range the 17-character VIN standard covers. `watch_filters_too_large` (/watches, 4 KB cap). `invalid_body` \u2014 the body was not JSON, or (PATCH /watches/{id}) named none of the patchable fields. `invalid_active` / `invalid_label` (PATCH /watches/{id}) \u2014 the field was sent with the wrong type. Webhook URL rejections: `invalid_url`, `credentials_in_url` (no `user:pass@`), `private_address` (an RFC1918, loopback or 169.254 cloud-metadata ADDRESS, which is the code this check actually emits), `private_host` (a HOSTNAME \u2014 localhost, .local or .internal), `dns_unresolvable`, `non_https`. `invalid_events` (webhooks) \u2014 an event name outside the documented set. `invalid_filters` (POST /watches) \u2014 `filters` is not a JSON object. `invalid_bid` (/fees/estimate) \u2014 `bid` is not a positive number. `invalid_tax_region` (/fees/estimate) \u2014 `tax_region` is not one the source's country can charge: QC/ON for the Canadian sources, a US state for the US ones, and none at all for iaai_uk / copart_uk / copart_de, which price a flat VAT. It is refused rather than applied by name \u2014 the fee tables are keyed on the region name alone, so `CA` would otherwise put California sales tax on a Canadian lot. `unsupported_source` \u2014 the source exists but this endpoint cannot serve it (single-lot lookup on iaai_uk, galleries on copart_de and iaai_uk).\n\n**Not found (404).** `not_found` \u2014 the webhook or watch id is not yours or does not exist. `lot_not_found` \u2014 no lot with that stock number; a live source query still ran, so a reduced miss fee is charged. `no_photos` / `no_anchor_image` \u2014 the lot exists but has no gallery; also charged the miss fee. `no_data` \u2014 no lots matched a market-stats query.\n\n**Upstream (502).** `upstream_unavailable` \u2014 a third-party service (NHTSA vPIC decode, safety, fuel economy, FX, or the auction site behind a live /lots query) did not answer, rate-limited us, or failed. Transient; retry with backoff. An upstream 429 or 5xx is always reported here and never as a request error: `invalid_vin` / `invalid_params` mean YOUR parameters, so they are worth debugging, and they used to be returned for an upstream rate limit as well.\n\n**Server (500).** `internal_error` \u2014 our fault; never billed. Quote `request_id` when reporting it. `no_photos_fetched` \u2014 every photo URL failed to download; free, retry."
       },
       "Account": {
         "type": "object",
@@ -10484,7 +11804,7 @@
               "type": "string",
               "example": "US-FL"
             },
-            "description": "ISO state/province codes (US-FL, CA-QC, CA-SK, \u2026), OR-ed together; empty means everywhere. iaai_ca also takes its six regions (QC, ON, AB, BC, ATL, PRAIRIES) and numeric branch ids from /v1/yards, mixed freely \u2014 CA-SK covers every Saskatchewan yard, which is where the SGI sales run. copart_uk / copart_de take their region codes from /v1/yards (UK-ENG, DE-BY). iaai_uk is one national catalogue and accepts only UK-ALL. A token the source cannot resolve is refused with 400 `invalid_location` rather than ignored. On Copart and GovDeals the location is applied to each page after the fetch, so `total_estimate` there is the count before it."
+            "description": "ISO state/province codes (US-FL, CA-QC, CA-SK, \u2026), OR-ed together; empty means everywhere. iaai_ca also takes its six regions (QC, ON, AB, BC, ATL, PRAIRIES) and numeric branch ids from /v1/yards, mixed freely \u2014 CA-SK covers every Saskatchewan yard, which is where the SGI sales run. copart_uk / copart_de take their region codes from /v1/yards (UK-ENG, DE-BY). iaai_uk is one national catalogue and accepts only UK-ALL. A token the source cannot resolve is refused with 400 `invalid_location` rather than ignored. On Copart the location is applied to each page after the fetch, so `total_estimate` there is the count before it."
           },
           "title_types": {
             "type": "array",
@@ -10497,7 +11817,7 @@
                 "parts"
               ]
             },
-            "description": "Keep only these title buckets (OR-ed). A lot whose source reports no title status at all (GovDeals, some Copart lots) is kept, not dropped. Any other value is refused with 400 `invalid_title_type`."
+            "description": "Keep only these title buckets (OR-ed). A lot whose source reports no title status at all (some Copart lots) is kept, not dropped. Any other value is refused with 400 `invalid_title_type`."
           },
           "buy_now_only": {
             "type": "boolean"
@@ -10561,7 +11881,7 @@
           "total_estimate": {
             "type": "integer",
             "nullable": true,
-            "description": "The source's own count for the filters it applied itself, before the local gate. GovDeals reports the size of the page. An upper bound on what paging will yield, never the exact number."
+            "description": "The source's own count for the filters it applied itself, before the local gate. An upper bound on what paging will yield, never the exact number."
           },
           "filtered_out": {
             "type": "integer",
@@ -10598,6 +11918,84 @@
           },
           "vin": {
             "type": "string"
+          },
+          "asia": {
+            "type": "object",
+            "nullable": true,
+            "description": "Japan and Korea lots only (source `japan` / `korea`); absent on every other source. The auction house, its lot number, grades, steering, the starting price in JPY/KRW, the auction sheet read by AI in English (Japan) and the inspection report (Korea).",
+            "properties": {
+              "auction_house": {
+                "type": "string",
+                "nullable": true,
+                "example": "USS Tokyo"
+              },
+              "lot_number": {
+                "type": "string",
+                "nullable": true,
+                "example": "62523"
+              },
+              "auction_date": {
+                "type": "string",
+                "nullable": true,
+                "example": "2026-11-17 10:39:00"
+              },
+              "grade": {
+                "type": "string",
+                "nullable": true,
+                "example": "4.5"
+              },
+              "grade_number": {
+                "type": "number",
+                "nullable": true,
+                "description": "S = 6, R/RA = 0."
+              },
+              "interior_grade": {
+                "type": "string",
+                "nullable": true,
+                "example": "B"
+              },
+              "steering": {
+                "type": "string",
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "nullable": true
+              },
+              "start_price": {
+                "type": "integer",
+                "nullable": true,
+                "description": "Starting price in start_price_currency, before bidding."
+              },
+              "start_price_currency": {
+                "type": "string",
+                "enum": [
+                  "JPY",
+                  "KRW"
+                ]
+              },
+              "sheet": {
+                "type": "object",
+                "nullable": true,
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "Auction sheet fields in English (label \u2192 value), translated by AI."
+              },
+              "inspection": {
+                "type": "object",
+                "nullable": true,
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "equipment": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "year": {
             "type": "integer"
@@ -10721,6 +12119,16 @@
           },
           "highPrebidValue": {
             "type": "number"
+          },
+          "winningBidValue": {
+            "type": "number",
+            "nullable": true,
+            "description": "The price a sold lot actually fetched (IAA WinningbidAmount), as a plain number in the lot's own currency. Null while the lot is unsold."
+          },
+          "bidClosingDateUTC": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Epoch MILLISECONDS of the exact instant bidding closed, when the source publishes one (distinct from auctionDateUTC, the sale-event start)."
           },
           "saleEventStatus": {
             "type": "string"
@@ -11021,6 +12429,16 @@
             "type": "number",
             "nullable": true,
             "description": "The Buy Now price as a plain number, in the lot's own currency."
+          },
+          "winning_bid_value": {
+            "type": "number",
+            "nullable": true,
+            "description": "The price a sold lot actually fetched (IAA WinningbidAmount), as a plain number. Null while unsold."
+          },
+          "bid_closing_utc": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Unix ms of the exact instant bidding closed, when the source publishes one (distinct from sale_date_utc, the start)."
           },
           "est_retail_value": {
             "type": "number",
@@ -11524,6 +12942,7 @@
               "ca",
               "uk",
               "eu",
+              "asia",
               null
             ],
             "description": "Where the active sweep searches; null for a passive-only watch."
@@ -11625,7 +13044,8 @@
               "us",
               "ca",
               "uk",
-              "eu"
+              "eu",
+              "asia"
             ],
             "description": "Turns on the active keyword sweep; requires `sources` inside the region."
           },
@@ -11657,6 +13077,7 @@
               "ca",
               "uk",
               "eu",
+              "asia",
               null
             ],
             "description": "Null makes the watch passive-only."
@@ -12019,7 +13440,7 @@
           "yards",
           "note"
         ],
-        "description": "iaai_uk / iaai_us / copart_uk / copart_de / govdeals_us \u2014 these sources have no enumerable yard catalogue. `yards` is an empty array BY DESIGN and `note` says what to pass to /lots/search instead (ISO state codes for iaai_us; nothing at all for the rest, which browse country-wide). An empty array here is the answer, not a failure.",
+        "description": "iaai_uk / iaai_us / copart_uk / copart_de \u2014 these sources have no enumerable yard catalogue. `yards` is an empty array BY DESIGN and `note` says what to pass to /lots/search instead (ISO state codes for iaai_us; nothing at all for the rest, which browse country-wide). An empty array here is the answer, not a failure.",
         "properties": {
           "source": {
             "type": "string",
@@ -12027,8 +13448,7 @@
               "iaai_uk",
               "iaai_us",
               "copart_uk",
-              "copart_de",
-              "govdeals_us"
+              "copart_de"
             ]
           },
           "yards": {
@@ -12118,6 +13538,60 @@
           }
         }
       },
+      "SaleComp": {
+        "type": "object",
+        "properties": {
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "lot_key": {
+            "type": "string"
+          },
+          "year": {
+            "type": "integer",
+            "nullable": true
+          },
+          "make": {
+            "type": "string",
+            "nullable": true
+          },
+          "model": {
+            "type": "string",
+            "nullable": true
+          },
+          "sale_date_utc": {
+            "type": "integer",
+            "description": "Epoch ms of the auction cycle date."
+          },
+          "high_bid_value": {
+            "type": "number",
+            "nullable": true,
+            "description": "Last pre-bid recorded before relist, in `currency`. The nearest figure to a sale price; not a confirmed hammer."
+          },
+          "winning_bid_value": {
+            "type": "number",
+            "nullable": true,
+            "description": "Confirmed hammer price when the source published one (a minority of lots)."
+          },
+          "sale_event_status": {
+            "type": "string",
+            "nullable": true,
+            "description": "Sale outcome where stated (e.g. IAA Sold / IfBid / Pass)."
+          },
+          "currency": {
+            "type": "string",
+            "nullable": true
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "auction",
+              "buy_now"
+            ],
+            "description": "'auction' ran a sale date; 'buy_now' left a Buy-Now listing for auction."
+          }
+        }
+      },
       "VinHistoryLot": {
         "type": "object",
         "properties": {
@@ -12184,6 +13658,11 @@
             "type": "number",
             "nullable": true
           },
+          "winning_bid_value": {
+            "type": "number",
+            "nullable": true,
+            "description": "The price this lot sold for (IAA WinningbidAmount), as a plain number. Null when it did not sell."
+          },
           "est_retail_value": {
             "type": "number",
             "nullable": true
@@ -12222,6 +13701,14 @@
                 "currency": {
                   "type": "string",
                   "nullable": true
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "auction",
+                    "buy_now"
+                  ],
+                  "description": "`auction`: a sale date that ran, `high_bid_value` the last bid. `buy_now`: offered at Buy Now for `high_bid_value`, then put back on auction; `sale_date_utc` is the day it left Buy Now."
                 }
               }
             }
@@ -12529,7 +14016,9 @@
               "CAD",
               "GBP",
               "EUR",
-              "AED"
+              "AED",
+              "JPY",
+              "KRW"
             ]
           }
         }
@@ -12581,7 +14070,9 @@
               "CAD",
               "GBP",
               "EUR",
-              "AED"
+              "AED",
+              "JPY",
+              "KRW"
             ]
           }
         }
@@ -12637,7 +14128,9 @@
               "CAD",
               "GBP",
               "EUR",
-              "AED"
+              "AED",
+              "JPY",
+              "KRW"
             ]
           }
         }
@@ -12704,7 +14197,9 @@
               "CAD",
               "GBP",
               "EUR",
-              "AED"
+              "AED",
+              "JPY",
+              "KRW"
             ]
           },
           "sold_at": {
@@ -12822,7 +14317,9 @@
               "CAD",
               "GBP",
               "EUR",
-              "AED"
+              "AED",
+              "JPY",
+              "KRW"
             ]
           },
           "lot_key": {

@@ -1,19 +1,20 @@
 <div align="center">
 
 <a href="https://salvagealert.com/developers">
-  <img src="assets/banner.png" alt="SalvageAlert API: salvage auction data from IAA, Copart and GovDeals, through one REST API" width="100%">
+  <img src="assets/banner.png" alt="SalvageAlert API: salvage auction data from IAA, Copart, Japan and Korea, through one REST API" width="100%">
 </a>
 
 <br><br>
 
 **The official guide, examples and OpenAPI spec for the [SalvageAlert](https://salvagealert.com) Developer API.**
 
-Search live IAA, Copart and GovDeals inventory across the US, Canada, the UK and Germany, look up VIN histories,
-estimate buyer fees, and get signed webhooks when a lot matches your filters. No scrapers to maintain.
+Search IAA and Copart inventory across the US, Canada, the UK and Germany, plus Japanese and Korean auction lots,
+look up VIN histories and sold comparables, estimate buyer fees, search salvage boats, and get signed webhooks when
+a lot matches your filters. No scrapers to maintain.
 
 <br>
 
-[![API version](https://img.shields.io/badge/API-v1.7.0-ea580c?style=for-the-badge)](openapi/openapi.json)
+[![API version](https://img.shields.io/badge/API-v1.9.0-ea580c?style=for-the-badge)](openapi/openapi.json)
 [![OpenAPI](https://img.shields.io/badge/OpenAPI-3.0-0b1a33?style=for-the-badge&logo=openapiinitiative&logoColor=white)](https://salvagealert.com/api/v1/openapi.json)
 [![Free credits](https://img.shields.io/badge/Free-50_credits-22c55e?style=for-the-badge)](https://salvagealert.com/register)
 [![Status](https://img.shields.io/website?url=https%3A%2F%2Fsalvagealert.com&style=for-the-badge&label=status&up_message=live)](https://salvagealert.com)
@@ -55,8 +56,8 @@ estimate buyer fees, and get signed webhooks when a lot matches your filters. No
 <tr>
 <td width="33%" valign="top">
 
-### One schema, eight sources
-IAA US, Canada and UK, Copart US, Canada, UK and Germany, and GovDeals, all returned as one normalized `Lot` object. You write one parser.
+### One schema, nine sources
+IAA US, Canada and UK, Copart US, Canada, UK and Germany, Japanese auctions and Korea (Encar), all returned as one normalized `Lot` object. You write one parser.
 
 </td>
 <td width="33%" valign="top">
@@ -179,7 +180,8 @@ That's it. The full step-by-step walkthrough is in [`docs/getting-started.md`](d
 | `iaai_us`     | IAA USA                     | 🇺🇸 | USD | ✅ | ✅ | ✅ | ✅ |
 | `iaai_ca`     | IAA Canada                  | 🇨🇦 | CAD | ✅ | ✅ | ✅ | ✅ |
 | `iaai_uk`     | IAA UK (SYNETIQ)            | 🇬🇧 | GBP | ✅ | via `/inventory/{source}/{lot_key}` | ✅ | — |
-| `govdeals_us` | GovDeals (US gov. surplus)  | 🇺🇸 | USD | ✅ | via `/inventory/{source}/{lot_key}` | ✅ | — |
+| `japan`       | Japanese auctions           | 🇯🇵 | JPY | ✅ | ✅ | ✅ | — |
+| `korea`       | Korea (Encar dealers and auctions) | 🇰🇷 | KRW | ✅ | ✅ | ✅ | — |
 
 Every lot is priced in its source's own currency. Only `/stats/market` normalizes to USD. More in [`docs/sources.md`](docs/sources.md).
 
@@ -212,7 +214,20 @@ Base URL: **`https://salvagealert.com/api/v1`**. Authentication: `Authorization:
 | `GET` | [`/inventory`](docs/inventory-and-mirroring.md) | Browse / mirror the archive (page or cursor) | 1 |
 | `GET` | `/inventory/{source}/{lot_key}` | One archived lot by identity | 1 (0 on miss) |
 | `GET` | `/inventory/sources` | Per-source counts and freshness | 0 |
+| `GET` | `/sales` | Sold comparables: past auction cycles with the last pre-bid | 1 |
 | `GET` | `/auctions` | The auction calendar | 0 |
+
+</details>
+
+<details>
+<summary><b>Boats and jet skis</b></summary>
+
+| Method | Path | What it does | Credits |
+|---|---|---|:-:|
+| `GET` | `/boats` | Search boats and jet skis at Copart and IAA (US, CA), upcoming and sold | 1 per page |
+| `GET` | `/boats/{source}/{lot_key}` | One boat lot with bid trail and sold comparables | 1 |
+| `GET` | `/boats/hin/{hin}` | Decode a HIN and list its auctions | 1 |
+| `GET` | `/boats/makes` | Boat filter values | 0 |
 
 </details>
 
@@ -473,7 +488,7 @@ Discord and Slack URLs are auto-detected and get native message formatting, **bu
 <details>
 <summary><b>Is this an official IAA or Copart API?</b></summary>
 <br>
-No. SalvageAlert is an independent service and isn't affiliated with IAA, Copart or GovDeals. We collect, normalize and archive public auction listings and serve them through one consistent API.
+No. SalvageAlert is an independent service and isn't affiliated with IAA, Copart, Encar or any Japanese auction house. We collect, normalize and archive public auction listings and serve them through one consistent API.
 </details>
 
 <details>
@@ -534,5 +549,5 @@ The API is small enough that <code>fetch</code> or <code>requests</code> is all 
 </sub>
 <br><br>
 <sub>Examples and docs in this repository are MIT-licensed. The SalvageAlert API itself is governed by the <a href="https://salvagealert.com/legal/terms">Terms of Service</a>.<br>
-SalvageAlert is independent and not affiliated with IAA, Copart or GovDeals. All trademarks belong to their owners.</sub>
+SalvageAlert is independent and not affiliated with IAA, Copart, Encar or any Japanese auction house. All trademarks belong to their owners.</sub>
 </div>

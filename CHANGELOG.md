@@ -3,6 +3,23 @@
 Generated from `x-changelog` in [`openapi/openapi.json`](openapi/openapi.json). Newest first.
 Additive changes bump the minor version; nothing in v1 is ever removed. See [conventions](docs/conventions.md#versioning).
 
+## 1.9.0 — 2026-11-02
+
+- New: boats and jet skis, the catalogue behind boat.vin. `GET /boats` (search, 1 credit per page), `GET /boats/{source}/{lot_key}` (one lot with bid trail, sale history and sold comparables, 1 credit), `GET /boats/hin/{hin}` (HIN decode plus every listing that carried it, 1 credit) and `GET /boats/makes` (filter values, free). Same keys, credits and rate limits as every other endpoint.
+
+## 1.8.0 — 2026-10-30
+
+- `govdeals_us` is no longer a source. It had no lots in the catalogue and no working transport, so every request naming it already came back empty; it is now refused with 400 `invalid_source` like any other unknown id, and it is gone from the `Source` enum and every list that repeated it.
+
+## 1.7.2 — 2026-10-27
+
+- Documentation only: `x-conventions` named `sale_date_utc` and `auctionDateUTC` as the only millisecond fields. `Lot.buyNowClosingDateUTC` and, on /auctions, `start_utc`, `iaai_us_upcoming_days[].date_utc` and `copart_checked_at` have always been milliseconds too, and are now listed there. No value changed.
+- Documentation only: the 50 free credits are granted when the account turns API access on, not at sign-up.
+
+## 1.7.1 — 2026-10-24
+
+- /vin/{vin}/history and /vin/batch: each `prior_sales` entry carries `kind`. `buy_now` is new: the lot was offered at Buy Now for `high_bid_value`, went unsold and was put back on auction. Every entry before this release is `auction`.
+
 ## 1.7.0 — 2026-09-22
 
 - New: GET, POST /api-keys and DELETE /api-keys/{id}. A key can be listed, minted and revoked one at a time over the API; /api-keys/rotate, which revokes every key, was the only key operation an integration had.
