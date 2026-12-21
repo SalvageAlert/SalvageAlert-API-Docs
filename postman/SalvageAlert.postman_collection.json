@@ -1,6 +1,6 @@
 {
   "info": {
-    "name": "SalvageAlert API v1.9.0",
+    "name": "SalvageAlert API v1.9.1",
     "description": "Generated from https://salvagealert.com/api/v1/openapi.json. Set the `apiKey` collection variable to your sa_live_ key (https://salvagealert.com/app/api).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
@@ -528,7 +528,7 @@
                 }
               ]
             },
-            "description": "Every distinct lot we have archived for a full 17-character VIN, across every source \u2014 the relisting / flip trail. Copart lots carry full, unmasked VINs across the United States, Canada, the United Kingdom and Germany, so cross-source matches are reliable. IAA lots carry a full VIN only where an authenticated crawl reached them. Newest first. Costs 1 credit. Returns 404 if the VIN has never been seen."
+            "description": "Every distinct lot we have archived for a full 17-character VIN, across every source \u2014 the relisting / flip trail. Copart USA, Copart Canada and IAA Canada lots nearly all carry the full VIN. IAA USA and the UK and German auctions publish only a masked VIN or none, so cars sold there are usually not found. Newest first. Costs 1 credit. Returns 404 if the VIN has never been seen."
           }
         },
         {
@@ -554,7 +554,7 @@
                 }
               ]
             },
-            "description": "Carfax-lite title check: whether a VIN has any salvage-auction record in our IAA/Copart archive, and whether any listing carries an explicitly branded title (salvage/rebuilt/flood/junk/\u2026). Always 200 \u2014 a missing record is a valid (clean-so-far) answer, not proof of a clean title.\n\n1 credit when the VIN is found; a miss (`found: false`) is free, matching `/vin/{vin}/history` and `/vin/batch`."
+            "description": "Carfax-lite title check: whether a VIN has any salvage-auction record in our IAA/Copart archive, and whether any listing carries an explicitly branded title (salvage/rebuilt/flood/junk/\u2026). Always 200 \u2014 `found: false` means we hold no record, not that the title is clean. IAA USA and the UK and German auctions publish only a masked VIN or none, so cars sold there are usually not found.\n\n1 credit when the VIN is found; a miss (`found: false`) is free, matching `/vin/{vin}/history` and `/vin/batch`."
           }
         },
         {
@@ -574,7 +574,7 @@
               "query": [],
               "variable": []
             },
-            "description": "Look up relisting history for many VINs in one call (max 50).\n\nCharges 1 credit per VIN that RETURNED AT LEAST ONE LOT. A VIN we hold nothing for is free, exactly as /vin/{vin}/history 404s an unknown VIN at 0 credits \u2014 the same lookup costs the same through either endpoint. Malformed entries are echoed back in `invalid` and never billed.\n\n`requested` is what you sent, `looked_up` is the valid deduped set we searched, and `billed` is the subset that had results \u2014 `billed` is what X-Credits-Charged will say. Your balance is pre-authorised for the worst case (every valid VIN a hit) before the lookups run, so a 402 means you could not have afforded the whole batch even though the real charge may be lower.\n\nEach result mirrors the single VIN-history lot shape."
+            "description": "Look up relisting history for many VINs in one call (max 50).\n\nCharges 1 credit per VIN that RETURNED AT LEAST ONE LOT. A VIN we hold nothing for is free, exactly as /vin/{vin}/history 404s an unknown VIN at 0 credits \u2014 the same lookup costs the same through either endpoint. Malformed entries are echoed back in `invalid` and never billed.\n\n`requested` is what you sent, `looked_up` is the valid deduped set we searched, and `billed` is the subset that had results \u2014 `billed` is what X-Credits-Charged will say. Your balance is pre-authorised for the worst case (every valid VIN a hit) before the lookups run, so a 402 means you could not have afforded the whole batch even though the real charge may be lower.\n\nEach result mirrors the single VIN-history lot shape. IAA USA and the UK and German auctions publish only a masked VIN or none, so cars sold there are usually not found."
           }
         }
       ]

@@ -2,7 +2,7 @@
   "openapi": "3.0.3",
   "info": {
     "title": "SalvageAlert Developer API",
-    "version": "1.9.0",
+    "version": "1.9.1",
     "description": "REST API for IAA and Copart salvage auction inventory across the US, Canada, UK and Germany, plus Japanese and Korean auction lots. Unified Lot schema across all nine sources, plus an archived-inventory browse endpoint. 50 free credits are granted when you turn API access on.\n\n**Field conventions.** Timestamp units and boolean representation are NOT uniform across this API, and the exceptions are the ones that bite. Read `x-conventions` before you write a deserializer \u2014 it is four short rules and it is where the millisecond fields are named.\n\n**Versioning.** Additive changes (new fields, new optional parameters, new endpoints) ship without notice and bump the minor version \u2014 treat unknown response fields as forgivable. Removals and meaning changes bump the major version and are announced first. Every version is listed with its date and its changes in `x-changelog`, newest first; diff that array rather than the whole spec. See `x-deprecation-policy` for what we promise before anything is removed.\n\n**Idempotency.** Send an `Idempotency-Key` header on a POST and a retry carrying the same key (scoped to your API key) returns the stored response and is NOT charged again \u2014 safe to replay a request whose response you never received. A duplicate that arrives while the first is still running gets `409 idempotency_in_flight`; retry shortly. Keys are remembered for 24 hours. A transient failure (429, 402, 5xx) is not stored, so the same key is free to retry.\n\n**Test mode.** Mint a test key (prefixed `sa_test_`, instead of `sa_live_`) from your API dashboard. It authenticates exactly like a live key but is NEVER charged, and the catalogue endpoints return fixed sample data rather than real inventory \u2014 so you can build an integration without burning credits or depending on live lots. Every test response carries the header `X-Test-Mode: true` and a `test_mode: true` field; image, zip and CSV endpoints return a stub in test mode. Switch to your `sa_live_` key for real data.\n\n**Examples.** Runnable cURL, Node and Python, a Postman collection and a mirror of this spec: https://github.com/SalvageAlert/SalvageAlert-API-Docs",
     "contact": {
       "name": "SalvageAlert",
@@ -48,6 +48,13 @@
     "exceptions": "Two things can change without that notice, because neither is a contract: the CONTENT of the auction data (a source restating a lot's damage or sale date), and anything we must change to close a security hole or honour a source's or a regulator's demand. Credit prices per endpoint and plan rate limits are commercial terms rather than API shape \u2014 those follow the billing terms, not this policy."
   },
   "x-changelog": [
+    {
+      "version": "1.9.1",
+      "date": "2026-12-21",
+      "changes": [
+        "Documentation only: /vin/{vin}/history said Copart UK and Copart Germany lots carry full VINs. They do not: the UK and German auctions, and IAA USA, publish a masked VIN or none, so a lookup by VIN rarely finds a car sold there. /vin/{vin}/title-check and /vin/batch now carry the same warning, and so do the `vin_not_found` message and the title check's `note`."
+      ]
+    },
     {
       "version": "1.9.0",
       "date": "2026-11-02",
@@ -8571,7 +8578,7 @@
           "Lots"
         ],
         "summary": "VIN relisting history",
-        "description": "Every distinct lot we have archived for a full 17-character VIN, across every source \u2014 the relisting / flip trail. Copart lots carry full, unmasked VINs across the United States, Canada, the United Kingdom and Germany, so cross-source matches are reliable. IAA lots carry a full VIN only where an authenticated crawl reached them. Newest first. Costs 1 credit. Returns 404 if the VIN has never been seen.",
+        "description": "Every distinct lot we have archived for a full 17-character VIN, across every source \u2014 the relisting / flip trail. Copart USA, Copart Canada and IAA Canada lots nearly all carry the full VIN. IAA USA and the UK and German auctions publish only a masked VIN or none, so cars sold there are usually not found. Newest first. Costs 1 credit. Returns 404 if the VIN has never been seen.",
         "operationId": "getVinHistory",
         "parameters": [
           {
@@ -8866,7 +8873,7 @@
           "Lots"
         ],
         "summary": "Title-brand / salvage-history check",
-        "description": "Carfax-lite title check: whether a VIN has any salvage-auction record in our IAA/Copart archive, and whether any listing carries an explicitly branded title (salvage/rebuilt/flood/junk/\u2026). Always 200 \u2014 a missing record is a valid (clean-so-far) answer, not proof of a clean title.\n\n1 credit when the VIN is found; a miss (`found: false`) is free, matching `/vin/{vin}/history` and `/vin/batch`.",
+        "description": "Carfax-lite title check: whether a VIN has any salvage-auction record in our IAA/Copart archive, and whether any listing carries an explicitly branded title (salvage/rebuilt/flood/junk/\u2026). Always 200 \u2014 `found: false` means we hold no record, not that the title is clean. IAA USA and the UK and German auctions publish only a masked VIN or none, so cars sold there are usually not found.\n\n1 credit when the VIN is found; a miss (`found: false`) is free, matching `/vin/{vin}/history` and `/vin/batch`.",
         "operationId": "getVinTitleCheck",
         "parameters": [
           {
@@ -8891,7 +8898,7 @@
                     },
                     "found": {
                       "type": "boolean",
-                      "description": "True if any archived lot matches the VIN."
+                      "description": "True if any archived lot matches the VIN. False says nothing about a car sold at IAA USA or in the UK or Germany."
                     },
                     "salvage_record": {
                       "type": "boolean",
@@ -8957,7 +8964,7 @@
                   ],
                   "first_seen_utc": 1748736000,
                   "last_seen_utc": 1765152000,
-                  "note": "Absence of a record is not proof of a clean title \u2014 it means no salvage-auction listing was found in our data."
+                  "note": "Absence of a record is not proof of a clean title \u2014 it means no salvage-auction listing was found in our data. IAA USA and the UK and German auctions publish only a masked VIN or none, so cars sold there are usually not found."
                 }
               }
             },
@@ -9174,7 +9181,7 @@
           "Lots"
         ],
         "summary": "Bulk VIN history",
-        "description": "Look up relisting history for many VINs in one call (max 50).\n\nCharges 1 credit per VIN that RETURNED AT LEAST ONE LOT. A VIN we hold nothing for is free, exactly as /vin/{vin}/history 404s an unknown VIN at 0 credits \u2014 the same lookup costs the same through either endpoint. Malformed entries are echoed back in `invalid` and never billed.\n\n`requested` is what you sent, `looked_up` is the valid deduped set we searched, and `billed` is the subset that had results \u2014 `billed` is what X-Credits-Charged will say. Your balance is pre-authorised for the worst case (every valid VIN a hit) before the lookups run, so a 402 means you could not have afforded the whole batch even though the real charge may be lower.\n\nEach result mirrors the single VIN-history lot shape.",
+        "description": "Look up relisting history for many VINs in one call (max 50).\n\nCharges 1 credit per VIN that RETURNED AT LEAST ONE LOT. A VIN we hold nothing for is free, exactly as /vin/{vin}/history 404s an unknown VIN at 0 credits \u2014 the same lookup costs the same through either endpoint. Malformed entries are echoed back in `invalid` and never billed.\n\n`requested` is what you sent, `looked_up` is the valid deduped set we searched, and `billed` is the subset that had results \u2014 `billed` is what X-Credits-Charged will say. Your balance is pre-authorised for the worst case (every valid VIN a hit) before the lookups run, so a 402 means you could not have afforded the whole batch even though the real charge may be lower.\n\nEach result mirrors the single VIN-history lot shape. IAA USA and the UK and German auctions publish only a masked VIN or none, so cars sold there are usually not found.",
         "operationId": "postVinBatch",
         "requestBody": {
           "required": true,

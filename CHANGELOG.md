@@ -3,6 +3,10 @@
 Generated from `x-changelog` in [`openapi/openapi.json`](openapi/openapi.json). Newest first.
 Additive changes bump the minor version; nothing in v1 is ever removed. See [conventions](docs/conventions.md#versioning).
 
+## 1.9.1 — 2026-12-21
+
+- Documentation only: /vin/{vin}/history said Copart UK and Copart Germany lots carry full VINs. They do not: the UK and German auctions, and IAA USA, publish a masked VIN or none, so a lookup by VIN rarely finds a car sold there. /vin/{vin}/title-check and /vin/batch now carry the same warning, and so do the `vin_not_found` message and the title check's `note`.
+
 ## 1.9.0 — 2026-11-02
 
 - New: boats and jet skis, the catalogue behind boat.vin. `GET /boats` (search, 1 credit per page), `GET /boats/{source}/{lot_key}` (one lot with bid trail, sale history and sold comparables, 1 credit), `GET /boats/hin/{hin}` (HIN decode plus every listing that carried it, 1 credit) and `GET /boats/makes` (filter values, free). Same keys, credits and rate limits as every other endpoint.
