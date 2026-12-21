@@ -8,7 +8,7 @@
 | `copart_de` | Copart Germany | EUR | VINs mostly masked. Regions from `/yards` (`DE-BY`…). No photos endpoint |
 | `iaai_us` | IAA USA | USD | Masked VINs as IAA publishes them. Single-make filter applied at the source |
 | `iaai_ca` | IAA Canada | CAD | Year, damage, title and price applied at the source. Regions `QC`, `ON`, `AB`, `BC`, `ATL`, `PRAIRIES` and branch ids |
-| `iaai_uk` | IAA UK (SYNETIQ) | GBP | Masked VINs. One national catalogue (`UK-ALL`). Single-lot reads through `/inventory/{source}/{lot_key}` |
+| `iaai_uk` | IAA UK (SYNETIQ) | GBP | No VINs. One national catalogue (`UK-ALL`). Single-lot reads through `/inventory/{source}/{lot_key}` |
 | `japan` | Japanese auctions | JPY | From our catalogue, no live call. `Lot.asia` carries the auction house, grades, steering and the auction sheet read in English |
 | `korea` | Korea (Encar dealers and auctions) | KRW | From our catalogue, no live call. `Lot.asia` carries the inspection report |
 

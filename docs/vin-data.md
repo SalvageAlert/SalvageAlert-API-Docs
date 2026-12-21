@@ -5,7 +5,7 @@
 This returns every distinct lot we've archived for a 17-character VIN, across every source, newest first. It shows the trail of a car that was sold, refused and relisted, or bought and flipped.
 
 - **Cost:** 1 credit. An unknown VIN is a `404` and costs 0.
-- Copart lots carry full VINs in all four countries. IAA lots carry a full VIN only where an authenticated crawl reached them.
+- Copart USA, Copart Canada and IAA Canada lots nearly all carry the full VIN. IAA USA and the UK and German auctions publish only a masked VIN or none, so cars sold there are usually not found.
 
 ```json
 {
@@ -29,7 +29,7 @@ Each lot has a `listing_url` that points to its public page on SalvageAlert, whi
 
 This returns a verdict: `found`, `salvage_record`, `branded`, `record_count`, `sources`, `title_types`, `damages`, `first_seen_utc` and `last_seen_utc`. It costs 1 credit.
 
-> If we hold no record, that isn't proof of a clean title. It only means no salvage-auction listing was found in our data.
+> If we hold no record, that isn't proof of a clean title. It only means no salvage-auction listing was found in our data. IAA USA and the UK and German auctions publish only a masked VIN or none, so cars sold there are usually not found.
 
 ## Batch: `POST /vin/batch`
 
@@ -38,7 +38,7 @@ This returns a verdict: `found`, `salvage_record`, `branded`, `record_count`, `s
 ```
 
 - Up to **50** VINs per call.
-- Billed **1 credit per VIN that returned at least one lot**. VINs we have nothing for are free, and malformed VINs come back in `invalid` and aren't billed.
+- Billed **1 credit per VIN that returned at least one lot**. VINs we have nothing for are free, and malformed VINs come back in `invalid` and aren't billed. The coverage limits above apply here too.
 - Your balance is pre-authorized for the worst case, so you may get a `402` even when the real charge would have been lower.
 - The response lists `requested`, `looked_up` and `billed`. `billed` matches `X-Credits-Charged`.
 

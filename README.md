@@ -500,7 +500,7 @@ No. SalvageAlert is an independent service and isn't affiliated with IAA, Copart
 <details>
 <summary><b>Do lots come with full VINs?</b></summary>
 <br>
-Copart lots carry full, unmasked VINs across all four countries. IAA masks part of the VIN on public listings, so IAA lots have a full VIN only where an authenticated crawl reached them.
+Copart USA, Copart Canada and IAA Canada lots nearly all carry the full VIN. IAA USA and the UK and German auctions publish only a masked VIN or none, so a lookup by VIN usually finds no car sold there.
 </details>
 
 <details>
